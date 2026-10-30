@@ -1,0 +1,13 @@
+import {$,esc,logo,busy} from './ui.js';
+import {getUser,reloadUser,logout} from './auth.js';
+import {api} from './api.js';
+let state={uid:null,challengeId:'',resendAt:0};
+export function mountSignup(config,done){
+ const user=getUser();if(state.uid!==user.uid)state={uid:user.uid,challengeId:'',resendAt:0};
+ $('#app').innerHTML=`<main class="setup-page verification-page">${logo}<section class="card"><span class="eyebrow">STEP 1 · VERIFY YOUR EMAIL</span><h1>One code. A new beginning.</h1><p>Verify <strong>${esc(user.email)}</strong> to explore careers and start your learning journey.</p><p>We’ll email a six-digit code, valid for 10 minutes.</p>${!config.recoveryConfigured?'<p class="notice">Email codes are not configured yet. Please contact your administrator.</p>':''}<button class="secondary" id="send-signup" ${!config.recoveryConfigured?'disabled':''}>${state.challengeId?'Resend code':'Send verification code'}</button><p id="signup-status" role="status"></p><form id="signup-form"><label class="field">Verification code<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required placeholder="000000" aria-describedby="signup-status"></label><p id="form-error" class="form-error" role="alert"></p><button class="primary" ${!state.challengeId?'disabled':''}>Verify and explore careers</button></form><div class="actions section"><button class="link" id="check-verification">Already verified? Check again</button><button class="link" id="signup-signout">Sign out / use another email</button></div></section></main>`;
+ const finish=async()=>{const fresh=await reloadUser();if(!fresh.emailVerified)throw new Error('Your email has not been verified yet. Enter the code from your inbox.');await done();};
+ $('#send-signup').onclick=e=>busy(e.currentTarget,async()=>{const seconds=Math.ceil((state.resendAt-Date.now())/1000);if(seconds>0)throw new Error(`Wait ${seconds} seconds before resending.`);const result=await api('signup/start',{method:'POST',body:{}});if(result.verified){await finish();return;}state={uid:user.uid,challengeId:result.challengeId,resendAt:Date.now()+result.resendAfter*1000};mountSignup(config,done);$('#signup-status').textContent='Code sent. Check your inbox or spam folder. You can resend after 60 seconds.';$('#signup-form input').focus();});
+ $('#signup-form').onsubmit=e=>{e.preventDefault();const code=new FormData(e.target).get('code');busy(e.submitter,async()=>{await api('signup/verify',{method:'POST',body:{challengeId:state.challengeId,code}});await finish();});};
+ $('#check-verification').onclick=e=>busy(e.currentTarget,finish);
+ $('#signup-signout').onclick=()=>logout();
+}

@@ -15,7 +15,7 @@ class MemoryDB{
  async commit(writes){for(const w of writes){const current=this.docs.get(w.p);if(w.previous!==undefined){if(w.previous===null&&current||w.previous!==null&&current?._updateTime!==w.previous._updateTime)throw new AppError(409,'Data changed in another session.');}}for(const w of writes){if(w.remove)this.docs.delete(w.p);else this.docs.set(w.p,{...structuredClone(w.data),_updateTime:'v'+(++this.serial)});}return {};}
  async put(p,d,prev){await this.commit([this.write(p,d,prev)]);return d;}
 }
-const verifier=async req=>{const uid=req.headers.get('authorization')?.slice(7);if(!uid)throw new AppError(401,'Sign in.');return {uid,email:uid+'@test.invalid',name:uid,admin:uid==='admin'};};
+const verifier=async req=>{const uid=req.headers.get('authorization')?.slice(7);if(!uid)throw new AppError(401,'Sign in.');return {uid,emailVerified:true,email:uid+'@test.invalid',name:uid,admin:uid==='admin'};};
 function client(db,uid='admin',overrides={}){return async(path,method='GET',body)=>{const req=new Request('https://test.local/api/'+path,{method,headers:{...(uid?{authorization:'Bearer '+uid}:{}),...(method!=='GET'?{'content-type':'application/json'}:{})},body:body!==undefined?JSON.stringify(body):undefined});const res=await handleAPI(req,{...env,...overrides},{db,verify:verifier});return {status:res.status,data:await res.json()};};}
 async function seeded(){const db=new MemoryDB(),admin=client(db);let r;do{r=await admin('admin/seed','POST',{});assert.equal(r.status,200);}while(r.data.remaining>0);return {db,admin};}
 async function enrolled(db,uid='student'){const call=client(db,uid);const r=await call('profile','PUT',{name:'Learner',careerId:'full-stack',weeklyStudyHours:7});assert.equal(r.status,200);return call;}
@@ -94,7 +94,7 @@ test('liveness reveals no credentials and non-object payloads receive a clear cl
 
 test('Google identity bootstraps a profile once without resetting saved learner goals',async()=>{
  const db=new MemoryDB();const request=()=>new Request('https://test.local/api/bootstrap');
- const user={uid:'google-user',email:'student@example.com',name:'Google Learner',admin:false};
+ const user={uid:'google-user',emailVerified:true,email:'student@example.com',name:'Google Learner',admin:false};
  const call=()=>handleAPI(request(),env,{db,verify:async()=>user});
  const first=await (await call()).json();assert.equal(first.profile.name,'Google Learner');assert.equal(first.user.admin,false);
  const existing=await db.get('users/google-user');await db.put('users/google-user',{...existing,careerId:'frontend',weeklyStudyHours:12},existing);

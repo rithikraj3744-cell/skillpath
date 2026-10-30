@@ -1,3 +1,5 @@
+import {mountSignup} from './signup-ui.js';
+import {explorerHTML,mountExplorer} from './career-explorer.js';
 import {landingHTML,mountLanding} from './landing.js';
 import {mountRecovery} from './recovery-ui.js';
 import {$,esc,logo,heading,empty,shell,toast,busy,installDialog,resetShell} from './ui.js';
@@ -16,7 +18,7 @@ function authView(mode){const registering=mode==='register',reset=mode==='reset'
  const google=$('#google-signin');
  if(google)google.onclick=()=>busy(google,async()=>{try{const result=await loginWithGoogle();location.hash=result.isNewUser?'profile':'dashboard';}catch(error){throw new Error(authError(error));}});
  const toggle=$('#show-password');if(toggle)toggle.onclick=()=>{const input=$('#auth-password'),show=input.type==='password';input.type=show?'text':'password';toggle.textContent=show?'Hide password':'Show password';toggle.setAttribute('aria-pressed',String(show));};
- $('#auth-form').onsubmit=e=>{e.preventDefault();const form=Object.fromEntries(new FormData(e.target));busy(e.submitter,async()=>{try{if(reset){await resetPassword(form.email);toast('If this email is registered, a reset link will arrive shortly.');return;}if(registering){if(form.password!==form.confirmPassword)throw new Error('The passwords do not match.');await register(form.name,form.email,form.password);await api('profile',{method:'PUT',body:{name:form.name,weeklyStudyHours:7,careerId:''}});await refresh();}else await login(form.email,form.password);location.hash='dashboard';}catch(error){throw new Error(authError(error));}});};
+ $('#auth-form').onsubmit=e=>{e.preventDefault();const form=Object.fromEntries(new FormData(e.target));busy(e.submitter,async()=>{try{if(reset){await resetPassword(form.email);toast('If this email is registered, a reset link will arrive shortly.');return;}if(registering){if(form.password!==form.confirmPassword)throw new Error('The passwords do not match.');await register(form.name,form.email,form.password);render();}else await login(form.email,form.password);location.hash='dashboard';}catch(error){throw new Error(authError(error));}});};
 }
 function render(){
  resetShell();
@@ -28,8 +30,10 @@ function render(){
  if(!config.ready||page==='setup'){$('#app').innerHTML=setup(config);return;}
  if(booting){$('#app').innerHTML='<div class="app-loading">Restoring your session…</div>';return;}
  if(!getUser()){authView(['register','reset'].includes(page)?page:'login');return;}
+ if(!getUser().emailVerified){document.title='Verify Email · SkillPath';mountSignup(config,refresh);return;}
  if(loadError){$('#app').innerHTML=`<div class="setup-page">${logo}${empty('We couldn’t load your workspace',esc(loadError),'<button class="primary" id="retry">Try again</button> <a class="secondary" href="#setup">Check setup</a>')}<button class="secondary" id="error-signout">Sign out</button></div>`;$('#retry').onclick=e=>busy(e.currentTarget,refresh);$('#error-signout').onclick=()=>logout();return;}
  if(!data){$('#app').innerHTML='<div class="app-loading">Loading your learning workspace…</div>';return;}
+ if((!data.profile.careerId&&!data.user.admin)||page==='careers'){document.title='Explore Careers · SkillPath';$('#app').innerHTML=explorerHTML(data);mountExplorer(data,refresh);return;}
  const allowed=['dashboard','journey','graph','learning','assessment','profile','progress','admin'];const route=allowed.includes(page)?page:'dashboard';
  const views={dashboard:learner.dashboard,journey:learner.journey,graph:learner.graph,learning:learner.learning,assessment:learner.assessment,profile:learner.profile,progress:learner.progress};
  const content=route==='admin'?(data.user.admin?adminView():empty('Administrator access required','This account is not on the server’s admin UID allowlist.')):(views[route]||learner.dashboard)(data,part);
@@ -38,5 +42,5 @@ function render(){
 window.addEventListener('hashchange',()=>{if($('#dialog')?.open)$('#dialog').close();render();$('#main-content')?.focus({preventScroll:true});window.scrollTo(0,0);});
 window.addEventListener('offline',()=>{document.body.classList.add('is-offline');toast('You are offline. Reconnect before saving or submitting an assessment.');});
 window.addEventListener('online',()=>{document.body.classList.remove('is-offline');toast('Connection restored. You can try your last action again.');});
-async function start(){render();try{const response=await fetch('/api/config',{signal:AbortSignal.timeout(12000)});if(!response.ok)throw new Error('Server configuration could not be loaded.');config=await response.json();if(!config.ready){booting=false;render();return;}await initAuth(config.firebase,async user=>{const seq=++generation;data=null;loadError='';learner.clearLearner();resetAdmin();if($('#dialog').open)$('#dialog').close();booting=false;render();if(user){try{const fresh=await api('bootstrap');if(seq===generation){data=fresh;render();}}catch(e){if(seq===generation){loadError=e.message;render();}}}});}catch(error){$('#app').innerHTML=`<div class="setup-page">${logo}${empty('Connection unavailable',esc(error.message),'<button class="primary" id="reload">Retry</button>')}</div>`;$('#reload').onclick=()=>location.reload();}}
+async function start(){render();try{const response=await fetch('/api/config',{signal:AbortSignal.timeout(12000)});if(!response.ok)throw new Error('Server configuration could not be loaded.');config=await response.json();if(!config.ready){booting=false;render();return;}await initAuth(config.firebase,async user=>{const seq=++generation;data=null;loadError='';learner.clearLearner();resetAdmin();if($('#dialog').open)$('#dialog').close();booting=false;render();if(user?.emailVerified){try{const fresh=await api('bootstrap');if(seq===generation){data=fresh;render();}}catch(e){if(seq===generation){loadError=e.message;render();}}}});}catch(error){$('#app').innerHTML=`<div class="setup-page">${logo}${empty('Connection unavailable',esc(error.message),'<button class="primary" id="reload">Retry</button>')}</div>`;$('#reload').onclick=()=>location.reload();}}
 start();

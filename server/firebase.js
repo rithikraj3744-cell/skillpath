@@ -11,7 +11,7 @@ export async function verifyUser(request,env,fetcher=fetch){
  let claims;try{const part=header.slice(7).split('.')[1];claims=JSON.parse(atob(part.replace(/-/g,'+').replace(/_/g,'/')));}catch{throw new AppError(401,'Invalid authentication token.');}must(claims.aud===env.FIREBASE_PROJECT_ID&&claims.iss==='https://securetoken.google.com/'+env.FIREBASE_PROJECT_ID,'Token belongs to a different Firebase project.',401);
  let response;try{response=await fetcher(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(env.FIREBASE_API_KEY)}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:header.slice(7)}),signal:AbortSignal.timeout(12000)});}catch{throw new AppError(503,'Authentication service is unavailable. Retry shortly.');}
  if(!response.ok)throw new AppError(response.status===400||response.status===401?401:503,'Your session could not be verified. Please sign in again.');
- const data=await response.json();const user=data.users?.[0];must(user?.localId&&!user.disabled&&claims.sub===user.localId,'Account unavailable.',401);return {uid:user.localId,email:user.email||'',name:user.displayName||'',admin:(env.ADMIN_UIDS||'').split(',').map(x=>x.trim()).includes(user.localId)};
+ const data=await response.json();const user=data.users?.[0];must(user?.localId&&!user.disabled&&claims.sub===user.localId,'Account unavailable.',401);return {uid:user.localId,emailVerified:user.emailVerified===true,email:user.email||'',name:user.displayName||'',admin:(env.ADMIN_UIDS||'').split(',').map(x=>x.trim()).includes(user.localId)};
 }
 export async function serviceToken(env,scope='https://www.googleapis.com/auth/datastore'){
  const cacheKey=env.FIREBASE_SERVICE_ACCOUNT_JSON+'|'+scope;
