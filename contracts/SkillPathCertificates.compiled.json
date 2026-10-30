@@ -1,0 +1,112 @@
+{
+  "compiler": "0.8.30+commit.73712a01.Emscripten.clang",
+  "evmVersion": "shanghai",
+  "abi": [
+    {
+      "inputs": [],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "bytes32",
+          "name": "id",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "digest",
+          "type": "bytes32"
+        }
+      ],
+      "name": "Anchored",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "bytes32",
+          "name": "id",
+          "type": "bytes32"
+        }
+      ],
+      "name": "Revoked",
+      "type": "event"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "id",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "digest",
+          "type": "bytes32"
+        }
+      ],
+      "name": "anchor",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "issuer",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "name": "proofs",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "digest",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "bool",
+          "name": "revoked",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "id",
+          "type": "bytes32"
+        }
+      ],
+      "name": "revoke",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    }
+  ],
+  "bytecode": "0x60a0604052348015600e575f5ffd5b50336080526080516103d86100385f395f8181605301528181610103015261029101526103d85ff3fe608060405234801561000f575f5ffd5b506004361061004a575f3560e01c80631d1438481461004e578063444d95b014610092578063a21f3c6a146100d0578063b75c7dc6146100e5575b5f5ffd5b6100757f000000000000000000000000000000000000000000000000000000000000000081565b6040516001600160a01b0390911681526020015b60405180910390f35b6100bb6100a036600461036b565b5f602081905290815260409020805460019091015460ff1682565b60408051928352901515602083015201610089565b6100e36100de366004610382565b6100f8565b005b6100e36100f336600461036b565b610286565b336001600160a01b037f000000000000000000000000000000000000000000000000000000000000000016146101635760405162461bcd60e51b815260206004820152600b60248201526a497373756572206f6e6c7960a81b60448201526064015b60405180910390fd5b811580159061017157508015155b6101ab5760405162461bcd60e51b815260206004820152600b60248201526a22b6b83a3c90383937b7b360a91b604482015260640161015a565b5f828152602081905260409020541580156101d757505f8281526020819052604090206001015460ff16155b6102165760405162461bcd60e51b815260206004820152601060248201526f105b1c9958591e481c9958dbdc99195960821b604482015260640161015a565b6040805180820182528281525f6020808301828152868352828252918490209251835590516001909201805460ff191692151592909217909155905182815283917fa34b8972ff170527846956acf8a20640ac6f8829b9c748bb92ccccddd797c1f8910160405180910390a25050565b336001600160a01b037f000000000000000000000000000000000000000000000000000000000000000016146102ec5760405162461bcd60e51b815260206004820152600b60248201526a497373756572206f6e6c7960a81b604482015260640161015a565b806103245760405162461bcd60e51b8152602060048201526008602482015267115b5c1d1e481a5960c21b604482015260640161015a565b5f818152602081905260408082206001908101805460ff191690911790555182917fe5af7daed5ab2a2dc5f98d53619f05089c0c14d11a6621f6b906a2366c9a7ab391a250565b5f6020828403121561037b575f5ffd5b5035919050565b5f5f60408385031215610393575f5ffd5b5050803592602090910135915056fea2646970667358221220ed3cc9651914a36cc2fb5db604b940bae7df4b451f7ab00aea532ce670c4251e64736f6c634300081e0033"
+}

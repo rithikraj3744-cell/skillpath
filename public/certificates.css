@@ -1,0 +1,8 @@
+/* Competency certificate workspace and printable verification sheet */
+.certificate-page{max-width:1000px;margin:40px auto;padding:24px;color:var(--text,#173452)}
+.cert-actions{display:flex;gap:12px;flex-wrap:wrap;margin:24px 0}
+.certificate-sheet{background:#fff;color:#173452;border:5px double #177d96;padding:clamp(24px,5vw,64px);text-align:center;border-radius:8px}
+.cert-brand{font-size:32px;font-weight:800;color:#087b91}.certificate-sheet h1{font-size:clamp(26px,4vw,42px);line-height:1.2}.certificate-sheet h2{font-size:clamp(24px,4vw,38px);color:#087b91}
+.cert-verification{display:flex;gap:24px;align-items:center;text-align:left;margin:28px auto;max-width:650px}.cert-verification svg{width:120px;height:120px;display:block}.cert-id,.cert-link{font-size:12px;overflow-wrap:anywhere}.cert-attempts p{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.page-certificates .card{margin-bottom:20px}#cert-admin{margin-top:32px}#cert-admin button{margin:8px}
+@media(max-width:550px){.cert-verification{flex-direction:column;text-align:center}.certificate-page{margin:10px auto;padding:12px}}
+@media print{body:has(.certificate-sheet){background:white!important}.certificate-page{margin:0;padding:0;max-width:none}.certificate-page>a,.cert-actions,#cert-admin,#certificate-content>p{display:none!important}.certificate-sheet{break-inside:avoid;box-shadow:none}.certificate-sheet a{color:#173452} @page{size:A4 landscape;margin:12mm}}

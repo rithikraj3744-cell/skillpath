@@ -1,3 +1,4 @@
+import {certificateRoute} from './certificates.js';
 import {handleSignup} from './signup.js';
 import {qualityRoute,qualityReview} from './question-quality.js';
 import {correctionRoute,correctionRevision} from './corrections.js';
@@ -49,9 +50,11 @@ export async function handleAPI(request,env,deps={}){
  const body=method==='GET'?{}:await readBody(request);
  must(body!==null&&typeof body==='object'&&!Array.isArray(body),'Send a JSON object.',400);
  if(path.startsWith('recovery/')&&method==='POST')return json(await handleRecovery(path,body,env,db,deps));
+ if(path==='certificates/verify'&&method==='GET')return json(await certificateRoute(path,{id:url.searchParams.get('id')},{db,env,fetcher:deps.fetcher||fetch}));
  const user=await (deps.verify||verifyUser)(request,env);
  if(path.startsWith('signup/')&&method==='POST')return json(await handleSignup(path,body,env,db,user,deps));
  must(user.emailVerified===true,'Verify your email address before continuing.',403);
+ if((path==='certificates/list'&&method==='GET')||(['certificates/issue','admin/certificates/revoke','admin/certificates/transaction'].includes(path)&&method==='POST'))return json(await certificateRoute(path,method==='GET'?{pageToken:url.searchParams.get('pageToken')}:body,{db,user,env,fetcher:deps.fetcher||fetch}));
  if(path.startsWith('admin'))must(user.admin,'Administrator access is required.',403);
  if((path.startsWith('admin/quality/')||['questions/report','questions/attempt'].includes(path))&&method==='POST')return json(await qualityRoute(path,body,{db,user,env,fetcher:deps.fetcher||fetch}));
  if(path.startsWith('admin/corrections/')&&method==='POST')return json(await correctionRoute(path,body,{db,user}));

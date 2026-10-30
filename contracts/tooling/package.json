@@ -1,0 +1,8 @@
+{
+  "dependencies": {
+    "ethers": "^6.15.0",
+    "ganache": "^7.9.2",
+    "qrcode-generator": "^1.4.4",
+    "solc": "^0.8.30"
+  }
+}

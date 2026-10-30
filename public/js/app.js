@@ -1,3 +1,4 @@
+import {certificatesView,mountCertificates,showCertificate} from './certificates.js';
 import {mountSignup} from './signup-ui.js';
 import {explorerHTML,mountExplorer} from './career-explorer.js';
 import {landingHTML,mountLanding} from './landing.js';
@@ -23,8 +24,9 @@ function authView(mode){const registering=mode==='register',reset=mode==='reset'
 function render(){
  resetShell();
  const [rawPage,part]=(learner.activeAssessmentRoute()||location.hash.slice(1)).split('/');const page=rawPage||'dashboard';
- document.title=({dashboard:'Dashboard',journey:'My Journey',graph:'Knowledge Graph',learning:'Learning Modules',assessment:'Assessments',profile:'My Profile',progress:'Progress',admin:'Admin Studio',help:'Help',register:'Create Account',login:'Sign In'}[page]||'Learning Workspace')+' · SkillPath';
+ document.title=({certificates:'Certificates',verify:'Verify Certificate',dashboard:'Dashboard',journey:'My Journey',graph:'Knowledge Graph',learning:'Learning Modules',assessment:'Assessments',profile:'My Profile',progress:'Progress',admin:'Admin Studio',help:'Help',register:'Create Account',login:'Sign In'}[page]||'Learning Workspace')+' · SkillPath';
  if(page==='home'||(!rawPage&&!getUser())){$('#app').innerHTML=landingHTML();document.title='SkillPath — Turn Your Potential Into Real Progress';mountLanding(part);return;}
+ if(page==='verify'){showCertificate(part,!!data?.user?.admin);return;}
  if(page==='help'){$('#app').innerHTML=helpView(!!getUser());return;}
  if(!config){$('#app').innerHTML='<div class="app-loading">Connecting to SkillPath…</div>';return;}
  if(!config.ready||page==='setup'){$('#app').innerHTML=setup(config);return;}
@@ -34,10 +36,10 @@ function render(){
  if(loadError){$('#app').innerHTML=`<div class="setup-page">${logo}${empty('We couldn’t load your workspace',esc(loadError),'<button class="primary" id="retry">Try again</button> <a class="secondary" href="#setup">Check setup</a>')}<button class="secondary" id="error-signout">Sign out</button></div>`;$('#retry').onclick=e=>busy(e.currentTarget,refresh);$('#error-signout').onclick=()=>logout();return;}
  if(!data){$('#app').innerHTML='<div class="app-loading">Loading your learning workspace…</div>';return;}
  if((!data.profile.careerId&&!data.user.admin)||page==='careers'){document.title='Explore Careers · SkillPath';$('#app').innerHTML=explorerHTML(data);mountExplorer(data,refresh);return;}
- const allowed=['dashboard','journey','graph','learning','assessment','profile','progress','admin'];const route=allowed.includes(page)?page:'dashboard';
+ const allowed=['dashboard','journey','graph','learning','assessment','profile','progress','admin','certificates'];const route=allowed.includes(page)?page:'dashboard';
  const views={dashboard:learner.dashboard,journey:learner.journey,graph:learner.graph,learning:learner.learning,assessment:learner.assessment,profile:learner.profile,progress:learner.progress};
- const content=route==='admin'?(data.user.admin?adminView():empty('Administrator access required','This account is not on the server’s admin UID allowlist.')):(views[route]||learner.dashboard)(data,part);
- shell(data,route,content);$('#logout').onclick=()=>logout().catch(e=>toast(e.message));if(route==='admin'&&data.user.admin)mountAdmin();else learner.mountLearner(route,part,data,refresh,render).catch(e=>toast(e.message));
+ const content=route==='certificates'?certificatesView():route==='admin'?(data.user.admin?adminView():empty('Administrator access required','This account is not on the server’s admin UID allowlist.')):(views[route]||learner.dashboard)(data,part);
+ shell(data,route,content);$('#logout').onclick=()=>logout().catch(e=>toast(e.message));if(route==='certificates')mountCertificates(data).catch(e=>toast(e.message));else if(route==='admin'&&data.user.admin)mountAdmin();else learner.mountLearner(route,part,data,refresh,render).catch(e=>toast(e.message));
 }
 window.addEventListener('hashchange',()=>{if($('#dialog')?.open)$('#dialog').close();render();$('#main-content')?.focus({preventScroll:true});window.scrollTo(0,0);});
 window.addEventListener('offline',()=>{document.body.classList.add('is-offline');toast('You are offline. Reconnect before saving or submitting an assessment.');});
