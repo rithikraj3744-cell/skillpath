@@ -57,6 +57,8 @@ export async function handleAPI(request,env,deps={}){
  // Authorize the entire namespace before dispatch, including certificate actions.
  if(path==='admin'||path.startsWith('admin/')){
   must(user.admin===true,'Administrator access is required.',403);
+  const now=Math.floor(Date.now()/1000);
+  must(Number.isSafeInteger(user.authTime)&&user.authTime<=now+30&&now-user.authTime<900,'Verify your identity again to access administrator tools.',401);
   if(path==='admin/session'&&method==='GET'){
    const {adminConfigured,aiConfigured}=configuration(env);
    return json({uid:user.uid,admin:true,adminConfigured,aiConfigured});

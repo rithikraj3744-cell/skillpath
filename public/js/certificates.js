@@ -13,7 +13,7 @@ export async function mountCertificates(data){
  append(result.items);if(!result.items.length)$('#issued-certificates').textContent='No certificates issued yet.';
  let next=result.nextPageToken;const more=$('#cert-more');more.hidden=!next;more.onclick=()=>busy(more,async()=>{const r=await api('certificates/list?pageToken='+encodeURIComponent(next));if(!node.isConnected||getUser()?.uid!==uid)return;append(r.items);next=r.nextPageToken;more.hidden=!next;});
  node.querySelectorAll('[data-issue]').forEach(b=>b.onclick=()=>busy(b,async()=>{if(!$('#cert-consent').checked)throw new Error('Please agree to certificate sharing first.');const r=await api('certificates/issue',{method:'POST',body:{historyId:b.dataset.issue,publicConsent:true}});if(getUser()?.uid===uid)location.hash='verify/'+r.id;}));
- if($('#admin-cert-open'))$('#admin-cert-open').onclick=()=>{const id=$('#admin-cert-id').value.trim();if(!/^[a-f0-9]{64}$/.test(id))return toast('Enter a valid certificate ID.');location.hash='verify/'+id;};
+ if($('#admin-cert-open'))$('#admin-cert-open').onclick=()=>{const id=$('#admin-cert-id').value.trim();if(!/^[a-f0-9]{64}$/.test(id))return toast('Enter a valid certificate ID.');location.hash='manage-certificate/'+id;};
 }
 export async function showCertificate(id,isAdmin=false){
  const app=$('#app');app.innerHTML='<main class="certificate-page"><a href="#certificates">← Back to SkillPath</a><div id="certificate-content" aria-live="polite">Checking certificate…</div></main>';const target=$('#certificate-content');
