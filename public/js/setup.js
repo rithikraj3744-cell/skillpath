@@ -7,4 +7,4 @@ service cloud.firestore {
       allow read, write: if false;
     }
   }
-}</pre><p>Server routes verify Firebase ID tokens, scope learner data to the signed-in user, and check the admin UID allowlist before every administrative operation.</p><div class="actions"><a class="secondary" href="/downloads/skillpath-source.zip" download>Download Vercel source</a><button class="primary" onclick="location.reload()">Recheck connection</button><a class="secondary" href="#login">Go to sign in</a></div></div></div>`;}
+}</pre><p>Server routes verify Firebase ID tokens, scope learner data to the signed-in user, and check the admin UID allowlist before every administrative operation.</p><div class="actions"><a class="primary" href="/">Return to SkillPath</a><a class="secondary" href="#login">Go to sign in</a></div></div></div>`;}
