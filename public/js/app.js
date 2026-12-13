@@ -21,26 +21,68 @@ function authView(mode){const registering=mode==='register',reset=mode==='reset'
  const toggle=$('#show-password');if(toggle)toggle.onclick=()=>{const input=$('#auth-password'),show=input.type==='password';input.type=show?'text':'password';toggle.textContent=show?'Hide password':'Show password';toggle.setAttribute('aria-pressed',String(show));};
  $('#auth-form').onsubmit=e=>{e.preventDefault();const form=Object.fromEntries(new FormData(e.target));busy(e.submitter,async()=>{try{if(reset){await resetPassword(form.email);toast('If this email is registered, a reset link will arrive shortly.');return;}if(registering){if(form.password!==form.confirmPassword)throw new Error('The passwords do not match.');await register(form.name,form.email,form.password);render();}else await login(form.email,form.password);location.hash='dashboard';}catch(error){throw new Error(authError(error));}});};
 }
-function render(){
+let viewVersion=0;
+function redirect(page){
+ history.replaceState(null,'','#'+page);
+ render();
+}
+async function render(){
+ const version=++viewVersion;
+ resetAdmin();
  resetShell();
  const [rawPage,part]=(learner.activeAssessmentRoute()||location.hash.slice(1)).split('/');const page=rawPage||'dashboard';
+ const restricted=page==='admin'||page==='setup';
+ if(restricted){
+  document.title='SkillPath';
+  $('#app').innerHTML='<div class="app-loading">Checking access…</div>';
+  if(booting)return;
+  const user=getUser();
+  if(!user)return redirect('login');
+  if(!user.emailVerified||loadError)return redirect('dashboard');
+  if(!data)return;
+  if(data.user?.uid!==user.uid||data.user.admin!==true)return redirect('dashboard');
+  const current=()=>version===viewVersion&&getUser()?.uid===user.uid;
+  try{
+   const session=await api('admin/session');
+   if(!current())return;
+   if(session?.admin!==true||session.uid!==user.uid)throw new Error('Access denied');
+   if(page==='setup'){
+    document.title='Setup · SkillPath';
+    $('#app').innerHTML=setup({...config,...session});
+    return;
+   }
+  }catch{
+   if(!current())return;
+   data.user.admin=false;
+   redirect('dashboard');
+   toast('Unable to confirm administrator access. Sign in again.');
+   return;
+  }
+ }
  document.title=({certificates:'Certificates',verify:'Verify Certificate',dashboard:'Dashboard',journey:'My Journey',graph:'Knowledge Graph',learning:'Learning Modules',assessment:'Assessments',profile:'My Profile',progress:'Progress',admin:'Admin Studio',help:'Help',register:'Create Account',login:'Sign In'}[page]||'Learning Workspace')+' · SkillPath';
  if(page==='home'||(!rawPage&&!getUser())){$('#app').innerHTML=landingHTML();document.title='SkillPath — Turn Your Potential Into Real Progress';mountLanding(part);return;}
- if(page==='verify'){showCertificate(part,!!data?.user?.admin);return;}
+ if(page==='verify'){showCertificate(part,data?.user?.admin===true&&data.user.uid===getUser()?.uid);return;}
  if(page==='help'){$('#app').innerHTML=helpView(!!getUser());return;}
  if(!config){$('#app').innerHTML='<div class="app-loading">Connecting to SkillPath…</div>';return;}
- if(!config.ready||page==='setup'){$('#app').innerHTML=setup(config);return;}
+ if(!config.ready){$('#app').innerHTML='<main class="setup-page">SkillPath is not configured. Please contact the administrator.</main>';return;}
  if(booting){$('#app').innerHTML='<div class="app-loading">Restoring your session…</div>';return;}
  if(!getUser()){authView(['register','reset'].includes(page)?page:'login');return;}
  if(!getUser().emailVerified){document.title='Verify Email · SkillPath';mountSignup(config,refresh);return;}
- if(loadError){$('#app').innerHTML=`<div class="setup-page">${logo}${empty('We couldn’t load your workspace',esc(loadError),'<button class="primary" id="retry">Try again</button> <a class="secondary" href="#setup">Check setup</a>')}<button class="secondary" id="error-signout">Sign out</button></div>`;$('#retry').onclick=e=>busy(e.currentTarget,refresh);$('#error-signout').onclick=()=>logout();return;}
+ if(loadError){$('#app').innerHTML=`<div class="setup-page">${logo}${empty('We couldn’t load your workspace',esc(loadError),'<button class="primary" id="retry">Try again</button>')}<button class="secondary" id="error-signout">Sign out</button></div>`;$('#retry').onclick=e=>busy(e.currentTarget,refresh);$('#error-signout').onclick=()=>logout();return;}
  if(!data){$('#app').innerHTML='<div class="app-loading">Loading your learning workspace…</div>';return;}
  if((!data.profile.careerId&&!data.user.admin)||page==='careers'){document.title='Explore Careers · SkillPath';$('#app').innerHTML=explorerHTML(data);mountExplorer(data,refresh);return;}
  const allowed=['dashboard','journey','graph','learning','assessment','profile','progress','admin','certificates'];const route=allowed.includes(page)?page:'dashboard';
  const views={dashboard:learner.dashboard,journey:learner.journey,graph:learner.graph,learning:learner.learning,assessment:learner.assessment,profile:learner.profile,progress:learner.progress};
- const content=route==='certificates'?certificatesView():route==='admin'?(data.user.admin?adminView():empty('Administrator access required','This account is not on the server’s admin UID allowlist.')):(views[route]||learner.dashboard)(data,part);
- shell(data,route,content);$('#logout').onclick=()=>logout().catch(e=>toast(e.message));if(route==='certificates')mountCertificates(data).catch(e=>toast(e.message));else if(route==='admin'&&data.user.admin)mountAdmin();else learner.mountLearner(route,part,data,refresh,render).catch(e=>toast(e.message));
+ const content=route==='certificates'?certificatesView():route==='admin'?adminView():(views[route]||learner.dashboard)(data,part);
+ shell(data,route,content);$('#logout').onclick=()=>logout().catch(e=>toast(e.message));if(route==='certificates')mountCertificates(data).catch(e=>toast(e.message));else if(route==='admin'&&data.user.admin===true)mountAdmin();else learner.mountLearner(route,part,data,refresh,render).catch(e=>toast(e.message));
 }
+window.addEventListener('pageshow',event=>{if(event.persisted)render();});
+window.addEventListener('admin-denied',()=>{
+ if(!data)return;
+ data.user.admin=false;
+ if($('#dialog')?.open)$('#dialog').close();
+ if(/^#(admin|setup)(\/|$)/.test(location.hash))redirect('dashboard');
+});
 window.addEventListener('hashchange',()=>{if($('#dialog')?.open)$('#dialog').close();render();$('#main-content')?.focus({preventScroll:true});window.scrollTo(0,0);});
 window.addEventListener('offline',()=>{document.body.classList.add('is-offline');toast('You are offline. Reconnect before saving or submitting an assessment.');});
 window.addEventListener('online',()=>{document.body.classList.remove('is-offline');toast('Connection restored. You can try your last action again.');});

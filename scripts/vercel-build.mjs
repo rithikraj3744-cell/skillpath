@@ -7,4 +7,4 @@ for(const path of required){
 console.log('Required frontend and backend files are present. Vercel compiles api/index.js.');
 
 // Remove retired public assets even when an upload overlays an older checkout.
-for(const name of ['demo.html','demo.css','demo.js'])await rm(new URL('../public/'+name,import.meta.url),{force:true});
+for(const name of ['downloads/skillpath-source.zip','demo.html','demo.css','demo.js'])await rm(new URL('../public/'+name,import.meta.url),{force:true});

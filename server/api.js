@@ -41,7 +41,7 @@ async function generate(db,env,user,catalogData,profile,progress,fetcher=fetch){
 export async function handleAPI(request,env,deps={}){
  try{
  const url=new URL(request.url),path=url.pathname.replace(/^\/api\/?/,'').replace(/\/$/,''),method=request.method;
- if(path==='config'&&method==='GET')return json(configuration(env));
+ if(path==='config'&&method==='GET'){const {ready,firebase,recoveryConfigured}=configuration(env);return json({ready,firebase,recoveryConfigured});}
  if(path==='health'&&method==='GET')return json({status:'ok',version:'1.5.0'});
  must(configuration(env).ready,'Firebase setup is incomplete. Open Setup for the required configuration.',503);
  must(['GET','POST','PUT','DELETE'].includes(method),'Method not allowed.',405);
@@ -54,8 +54,16 @@ export async function handleAPI(request,env,deps={}){
  const user=await (deps.verify||verifyUser)(request,env);
  if(path.startsWith('signup/')&&method==='POST')return json(await handleSignup(path,body,env,db,user,deps));
  must(user.emailVerified===true,'Verify your email address before continuing.',403);
+ // Authorize the entire namespace before dispatch, including certificate actions.
+ if(path==='admin'||path.startsWith('admin/')){
+  must(user.admin===true,'Administrator access is required.',403);
+  if(path==='admin/session'&&method==='GET'){
+   const {adminConfigured,aiConfigured}=configuration(env);
+   return json({uid:user.uid,admin:true,adminConfigured,aiConfigured});
+  }
+ }
  if((path==='certificates/list'&&method==='GET')||(['certificates/issue','admin/certificates/revoke','admin/certificates/transaction'].includes(path)&&method==='POST'))return json(await certificateRoute(path,method==='GET'?{pageToken:url.searchParams.get('pageToken')}:body,{db,user,env,fetcher:deps.fetcher||fetch}));
- if(path.startsWith('admin'))must(user.admin,'Administrator access is required.',403);
+
  if((path.startsWith('admin/quality/')||['questions/report','questions/attempt'].includes(path))&&method==='POST')return json(await qualityRoute(path,body,{db,user,env,fetcher:deps.fetcher||fetch}));
  if(path.startsWith('admin/corrections/')&&method==='POST')return json(await correctionRoute(path,body,{db,user}));
  if(path==='bootstrap'&&method==='GET'){
