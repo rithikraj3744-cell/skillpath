@@ -13,7 +13,7 @@ export async function verifyUser(request,env,fetcher=fetch){
  if(!response.ok)throw new AppError(response.status===400||response.status===401?401:503,'Your session could not be verified. Please sign in again.');
  const data=await response.json();const user=data.users?.[0];must(user?.localId&&!user.disabled&&claims.sub===user.localId,'Account unavailable.',401);// Firebase reports the account's token revocation time in epoch seconds.
  if(user.validSince!=null)must(Number.isSafeInteger(claims.auth_time)&&claims.auth_time>=Number(user.validSince),'Session expired. Sign in again.',401);
- return {uid:user.localId,emailVerified:user.emailVerified===true,email:user.email||'',name:user.displayName||'',admin:(env.ADMIN_UIDS||'').split(',').map(x=>x.trim()).includes(user.localId)};
+ return {uid:user.localId,authTime:claims.auth_time,emailVerified:user.emailVerified===true,email:user.email||'',name:user.displayName||'',admin:(env.ADMIN_UIDS||'').split(',').map(x=>x.trim()).includes(user.localId)};
 }
 export async function serviceToken(env,scope='https://www.googleapis.com/auth/datastore'){
  const cacheKey=env.FIREBASE_SERVICE_ACCOUNT_JSON+'|'+scope;

@@ -21,17 +21,19 @@ function authView(mode){const registering=mode==='register',reset=mode==='reset'
  const toggle=$('#show-password');if(toggle)toggle.onclick=()=>{const input=$('#auth-password'),show=input.type==='password';input.type=show?'text':'password';toggle.textContent=show?'Hide password':'Show password';toggle.setAttribute('aria-pressed',String(show));};
  $('#auth-form').onsubmit=e=>{e.preventDefault();const form=Object.fromEntries(new FormData(e.target));busy(e.submitter,async()=>{try{if(reset){await resetPassword(form.email);toast('If this email is registered, a reset link will arrive shortly.');return;}if(registering){if(form.password!==form.confirmPassword)throw new Error('The passwords do not match.');await register(form.name,form.email,form.password);render();}else await login(form.email,form.password);location.hash='dashboard';}catch(error){throw new Error(authError(error));}});};
 }
-let viewVersion=0;
+import {unlockView} from './admin-unlock.js';
+let viewVersion=0,lockTimer;
 function redirect(page){
  history.replaceState(null,'','#'+page);
  render();
 }
-async function render(){
+async function render(approval=null){
+ clearTimeout(lockTimer);
  const version=++viewVersion;
  resetAdmin();
  resetShell();
  const [rawPage,part]=(learner.activeAssessmentRoute()||location.hash.slice(1)).split('/');const page=rawPage||'dashboard';
- const restricted=page==='admin'||page==='setup';
+ const restricted=page==='admin'||page==='setup'||page==='manage-certificate';
  if(restricted){
   document.title='SkillPath';
   $('#app').innerHTML='<div class="app-loading">Checking access…</div>';
@@ -41,11 +43,19 @@ async function render(){
   if(!user.emailVerified||loadError)return redirect('dashboard');
   if(!data)return;
   if(data.user?.uid!==user.uid||data.user.admin!==true)return redirect('dashboard');
-  const current=()=>version===viewVersion&&getUser()?.uid===user.uid;
+  const hash=location.hash;
+  const current=()=>version===viewVersion&&getUser()===user&&location.hash===hash;
+  if(approval!==user){
+   unlockView(user,()=>{if(current())render(user);});
+   $('#unlock-logout').onclick=()=>logout().catch(e=>toast(e.message));
+   return;
+  }
   try{
    const session=await api('admin/session');
    if(!current())return;
    if(session?.admin!==true||session.uid!==user.uid)throw new Error('Access denied');
+   lockTimer=setTimeout(()=>{if(current()){if($('#dialog')?.open)$('#dialog').close();render();}},15*60*1000);
+   if(page==='manage-certificate'){showCertificate(part,true);return;}
    if(page==='setup'){
     document.title='Setup · SkillPath';
     $('#app').innerHTML=setup({...config,...session});
@@ -61,7 +71,7 @@ async function render(){
  }
  document.title=({certificates:'Certificates',verify:'Verify Certificate',dashboard:'Dashboard',journey:'My Journey',graph:'Knowledge Graph',learning:'Learning Modules',assessment:'Assessments',profile:'My Profile',progress:'Progress',admin:'Admin Studio',help:'Help',register:'Create Account',login:'Sign In'}[page]||'Learning Workspace')+' · SkillPath';
  if(page==='home'||(!rawPage&&!getUser())){$('#app').innerHTML=landingHTML();document.title='SkillPath — Turn Your Potential Into Real Progress';mountLanding(part);return;}
- if(page==='verify'){showCertificate(part,data?.user?.admin===true&&data.user.uid===getUser()?.uid);return;}
+ if(page==='verify'){showCertificate(part,false);return;}
  if(page==='help'){$('#app').innerHTML=helpView(!!getUser());return;}
  if(!config){$('#app').innerHTML='<div class="app-loading">Connecting to SkillPath…</div>';return;}
  if(!config.ready){$('#app').innerHTML='<main class="setup-page">SkillPath is not configured. Please contact the administrator.</main>';return;}
@@ -76,12 +86,20 @@ async function render(){
  const content=route==='certificates'?certificatesView():route==='admin'?adminView():(views[route]||learner.dashboard)(data,part);
  shell(data,route,content);$('#logout').onclick=()=>logout().catch(e=>toast(e.message));if(route==='certificates')mountCertificates(data).catch(e=>toast(e.message));else if(route==='admin'&&data.user.admin===true)mountAdmin();else learner.mountLearner(route,part,data,refresh,render).catch(e=>toast(e.message));
 }
+window.addEventListener('pagehide',()=>{
+ if(/^#(admin|setup|manage-certificate)(\/|$)/.test(location.hash)){
+  ++viewVersion;
+  resetAdmin();
+  if($('#dialog')?.open)$('#dialog').close();
+  $('#app').replaceChildren();
+ }
+});
 window.addEventListener('pageshow',event=>{if(event.persisted)render();});
 window.addEventListener('admin-denied',()=>{
  if(!data)return;
  data.user.admin=false;
  if($('#dialog')?.open)$('#dialog').close();
- if(/^#(admin|setup)(\/|$)/.test(location.hash))redirect('dashboard');
+ if(/^#(admin|setup|manage-certificate)(\/|$)/.test(location.hash))redirect('dashboard');
 });
 window.addEventListener('hashchange',()=>{if($('#dialog')?.open)$('#dialog').close();render();$('#main-content')?.focus({preventScroll:true});window.scrollTo(0,0);});
 window.addEventListener('offline',()=>{document.body.classList.add('is-offline');toast('You are offline. Reconnect before saving or submitting an assessment.');});

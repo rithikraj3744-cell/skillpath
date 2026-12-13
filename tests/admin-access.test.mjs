@@ -15,7 +15,7 @@ test('every admin route rejects signed-out, unverified and non-admin users befor
 test('only verified admins receive setup status and their own session identity',async()=>{
  const config=await (await call('config')).json();
  assert.deepEqual(Object.keys(config).sort(),['firebase','ready','recoveryConfigured']);
- const result=await call('admin/session',{uid:'owner',emailVerified:true,admin:true});
+ const result=await call('admin/session',{uid:'owner',emailVerified:true,admin:true,authTime:Math.floor(Date.now()/1000)});
  assert.equal(result.headers.get('cache-control'),'no-store');
  assert.deepEqual(await result.json(),{uid:'owner',admin:true,adminConfigured:true,aiConfigured:false});
 });
@@ -24,4 +24,12 @@ test('verified account lookup enforces revocation time and exact server UID memb
  for(const time of [99,undefined])await assert.rejects(lookup('owner',time),e=>e.status===401);
  assert.equal((await lookup('owner',100)).admin,true);
  assert.equal((await lookup('own',100)).admin,false);
+});
+test('saved admin sessions must have recent Firebase authentication for reads and writes',async()=>{
+ for(const authTime of [undefined,Math.floor(Date.now()/1000)-901,Math.floor(Date.now()/1000)+90]){
+  const user={uid:'owner',emailVerified:true,admin:true,authTime};
+  for(const path of ['admin/session','admin/data','admin/seed','admin/certificates/revoke']){
+   assert.equal((await call(path,user,path.endsWith('seed')||path.endsWith('revoke')?'POST':'GET')).status,401);
+  }
+ }
 });
